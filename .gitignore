@@ -2,5 +2,6 @@
 .Rhistory
 .RData
 .Ruserdata
-/Data/*
-!/Data/cmj_dataset_noarms.npz
+28890545/
+Data/*
+!/Data/Drop Jump Data.rds

@@ -1,4 +1,4 @@
-library(mgcv)
+
 
 dvfpca_ker <- function(m,
                              X,
@@ -72,25 +72,15 @@ dvfpca_ker <- function(m,
       mup = ifelse(mlow + 1 > M, M, mlow + 1)
       
       
-      w_low <- dnorm((m[-i] - m_grid[mlow]) / h)
-      if (sum(w_low) == 0) w_low <- rep(1, (n-1))
-      w_low <- w_low / sum(w_low)
-      W_low <- diag(w_low)
+      w <- dnorm((m[-i] - mte) / h)
+      if (sum(w) == 0) w <- rep(1, (n-1))
+      w <- w / sum(w)
+      W <- diag(w)
       
-      w_up <- dnorm((m[-i] - m_grid[mup]) / h)
-      if (sum(w_up) == 0) w_up <- rep(1, (n-1))
-      w_up <- w_up / sum(w_up)
-      W_up <- diag(w_up)
+      V = eigen(t(Xtr) %*% W %*% Xtr)$vectors
+
       
-      Vlow = eigen(t(Xtr) %*% W_low %*% Xtr)$vectors
-      Vup = eigen(t(Xtr) %*% W_up %*% Xtr)$vectors
-      
-      step = (mte-m_grid[mlow])/(m_grid[mup]-m_grid[mlow])
-      step = ifelse(is.na(step), 0, step)
-      
-      Vint = (1 - step) * Vlow + step * Vup
-      
-      Xhat = Xte %*%Vint%*%t(Vint)
+      Xhat = Xte %*%V%*%t(V)
       
       R[j,i] = sum((Xte-Xhat)^2)
     }
@@ -117,7 +107,7 @@ dvfpca_ker <- function(m,
   }
   
  
-  ## 5. Expand and Orthonormalise
+  ## 5. Expand  Align and Orthonormalise
   
   
   Phi_sm = lapply(1:M, function(l){
@@ -127,6 +117,24 @@ dvfpca_ker <- function(m,
     }else{
       P = Phi_sm[[l]]
     }
+  })
+  
+  Phi_sm[2:M] = lapply(2:M, function(l){
+    
+    P1 = Phi_sm[[l-1]]
+    P2 = Phi_sm[[l]]
+    A = sapply(1:ncol(P1), function(k){
+      ip = sum(P1[,k]*P2[,k])
+      if(ip < 0){P2[,k] = -1*P2[,k]}
+      P2[,k]
+    })
+    A
+    
+  }) 
+  
+  Phi_sm = lapply(1:M, function(l){
+
+    P = Phi_sm[[l]]
     t = seq(0,m_grid[l], length = Tn)
     W = diag(rep(t[2], Tn))
     G = t(P)%*%W%*%P
@@ -218,7 +226,7 @@ dvfpca_ker <- function(m,
   lambda_df <- data.frame(
     m     = rep(m_grid, each = K),
     pc    = rep(seq_len(K), times = M),
-    value = as.vector(lambda_m)
+    value = as.vector(t(lambda_m))
   )
   
   

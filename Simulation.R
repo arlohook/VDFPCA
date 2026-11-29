@@ -3,6 +3,7 @@
 library(tidyverse)
 library(mvtnorm)
 library(reshape)
+library(refund)
 library(mgcv)
 library(pracma)
 library(future)
@@ -13,56 +14,64 @@ source("./Functions/eval.EF.grid.R")
 source("./Functions/MSE_ef.R")
 source("./Functions/dvfpca_ker.R")
 source("./Functions/dvfpca_tpb.R")
-# make data
 
 
-NSIM = 500
-Method = "Ker"
-Case = 2
-N = 500
-SIG = 1
+Method = "TPB"
 
-fn = paste0("./Data/Data - Case ", Case, " N", N, " Sig", SIG,".rds")
+loop = data.frame(Case = rep(1:2, each = 6),
+                 N = rep(c(100,500,100,500), each = 3),
+                 SIG = rep(c(0.01, 0.1, 1), 4))
 
-data.list = readRDS(fn)
+for(z in 1:12){
 
-plan("multisession", workers = 10)
-
-RESULTS = do.call(rbind, future_lapply(data.list, function(D){
+  Case = loop$Case[z]
+  N = loop$N[z]
+  SIG = loop$SIG[z]
   
-  # fit   
-  tC = system.time({
+  fn = paste0("./Data/Data - Case ", Case, " N", N, " Sig", SIG,".rds")
+  
+  data.list = readRDS(fn)
+  
+  plan("multisession", workers = 10)
+  
+  RESULTS = do.call(rbind, future_lapply(data.list, function(D){
     
-    if(Method == "Ker"){
-      test = dvfpca_ker(m = D$mi, 
-                              X = D$X, 
-                              K = 10, 
-                              M = 100, 
-                              cov.est = 'face')
-    }
+    # fit   
+    tC = system.time({
+      
+      if(Method == "Ker"){
+        test = dvfpca_ker(m = D$mi, 
+                                X = D$X, 
+                                K = 10, 
+                                M = 100, 
+                                cov.est = 'face')
+      }
+      
+      if(Method == "TPB"){
+       test = dvfpca_tpb(m = D$mi, 
+                          X = D$X, 
+                          K = 10, 
+                          M = 100,
+                          covtpb.k = 100)
+      }
+    })
+      
+    # get MSE functions 
     
-    if(Method == "TPB"){
-     test = dvfpca_tpb(m = D$mi, 
-                        X = D$X, 
-                        K = 10, 
-                        M = 100,
-                        covtpb.k = 100)
-    }
-  })
+    Ye = sum((test$recon-D$X)^2)/N/nrow(test$recon)
     
-  # get ARMSE functions 
+    
+      c(Ye, MSE_ef(test$eig_df, case = Case), tC['elapsed'])
+  }, future.seed = T))
   
-  Ye = sum((test$recon-D$X)^2)/N/nrow(test$recon)
+  plan(sequential)
   
+  colnames(RESULTS) = c("X", "E1", "E2", "TC")
   
-    c(Ye, MSE_ef(test$eig_df, case = Case), tC['elapsed'])
-}, future.seed = T))
-
-plan(sequential)
-
-colnames(RESULTS) = c("X", "E1", "E2", "TC")
-
-fname = paste0("./Results/Case ", Case, " ", Method, " N", N, " Sig", SIG, ".rds")
-
-saveRDS(RESULTS, file = fname)
+  fname = paste0("./Results/Case ", Case, " ", Method, " N", N, " Sig", SIG, ".rds")
+  
+  saveRDS(RESULTS, file = fname)
+  print(paste0("Saved: ", fname))
+  
+}
 

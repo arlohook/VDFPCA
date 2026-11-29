@@ -2,6 +2,7 @@
 library(tidyverse)
 library(mvtnorm)
 library(reshape)
+library(refund)
 library(mgcv)
 library(pracma)
 library(patchwork)
@@ -15,7 +16,7 @@ source("./Functions/dvfpca_tpb.R")
 
 # make data 
 case = 1
-D = make.data(N = 500, e.sig = 0.01, case = case)
+D = make.data(N = 100, e.sig = 0.01, case = case)
 
 # Estimate
 tC = system.time({
@@ -42,7 +43,7 @@ cat(paste0("Fast time = ", round(tC['elapsed'], 2), " seconds \n",
 
 # Plot Eigenfunction k
 
-k = 1
+k = 2
 
 est = ggplot(filter(test$eig_df, pc == k), aes(x = t, y = m, colour = value))+
         geom_point()+
