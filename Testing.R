@@ -19,7 +19,7 @@ source("./Functions/MSE_ef.R")
 case = 1
 D = make.data(N = 100, e.sig = 0.01, case = case)
 
-D = readRDS("./Data/Data - Case 1 N100 Sig0.01.rds")[[1]]
+D = readRDS("./Data/Data - Case 2 N100 Sig0.01.rds")[[1]]
 
 # Estimate
 tC = system.time({
@@ -36,7 +36,7 @@ test2 = dvfpca_tpb(m = D$mi,
                    X = D$X, 
                    K = 10, 
                    M = 100,
-                   covtpb.k = 400)
+                   covtpb.k = 100)
 
 })
 
