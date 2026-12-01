@@ -13,10 +13,13 @@ source("./Functions/eval.EF.R")
 source("./Functions/eval.EF.grid.R")
 source("./Functions/dvfpca_ker.R")
 source("./Functions/dvfpca_tpb.R")
+source("./Functions/MSE_ef.R")
 
 # make data 
 case = 1
 D = make.data(N = 100, e.sig = 0.01, case = case)
+
+D = readRDS("./Data/Data - Case 1 N100 Sig0.01.rds")[[1]]
 
 # Estimate
 tC = system.time({
@@ -33,7 +36,7 @@ test2 = dvfpca_tpb(m = D$mi,
                    X = D$X, 
                    K = 10, 
                    M = 100,
-                   covtpb.k = 100)
+                   covtpb.k = 400)
 
 })
 
@@ -69,9 +72,14 @@ true = ggplot(truedf, aes(x = t, y = m, colour = value))+
 
 true + est + est2
 
+
+sqrt(MSE_ef(test$eig_df, case = case, nK = 3))
+sqrt(MSE_ef(test2$eig_df, case = case ,nK = 3))
+
+
 # Look at orthonormality at point l in M
 
-l =  50
+l =  5
 M = test$m_grid
 L = which(test$eig_df$m == M[l])[1]
 s = seq(0, test$eig_df$m[L], length = 101)
